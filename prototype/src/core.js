@@ -1,10 +1,10 @@
 // Pure domain functions: the UI, a future API adapter and tests share these rules.
 export const normalized = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export const clean = value => String(value ?? '').trim();
-export const blankFilters = () => ({ q: '', folio: '', priority: '', client: '', businessUnit: '', area: '', equipmentType:'', owner: '', status: '', model: '', serial: '', from: '', to: '', dateField: 'openedAt', overdue: false, activeOnly: false });
+export const blankFilters = () => ({ q: '', folio: '', priority: '', client: '', businessUnit: '', area: '', equipmentType:'', owner: '', status: '', serviceCategory: '', model: '', serial: '', from: '', to: '', dateField: 'openedAt', overdue: false, activeOnly: false });
 // Multiple values use OR within a field; fields are combined with AND.
 // The exclusion preset remains dynamic when future operational states are added.
-export const MULTI_FILTER_KEYS = ['status','priority','area','owner','client','businessUnit'];
+export const MULTI_FILTER_KEYS = ['status','priority','area','owner','client','businessUnit','serviceCategory'];
 export const isConcludedStatus = value => ['concluido','concluida'].includes(normalized(value));
 export function parseMultiFilter(value) {
   if (Array.isArray(value)) return [...new Set(value.filter(item=>typeof item==='string'&&item.length<250))].slice(0,100);

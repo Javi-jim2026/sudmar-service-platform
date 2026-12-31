@@ -19,3 +19,10 @@
 #newTaskstatus option[value="COMPLETADA"],#taskEditstatus option[value="COMPLETADA"]{background:#ebf8f1;color:#17623c}
 #newTaskstatus option[value="CANCELADA"],#taskEditstatus option[value="CANCELADA"]{background:#eef1f4;color:#4e5963}
 @media(max-width:640px){.sudmar-title-proposal{align-items:flex-start;flex-direction:column}.sudmar-rewrite-modes{display:grid;grid-template-columns:1fr}.sudmar-rewrite-modes .button{width:100%}.sudmar-evidence-links{display:grid;grid-template-columns:1fr}.sudmar-evidence-button{width:100%;justify-content:flex-start}}
+/* Selección de tickets para exportar */
+.export-selection{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:11px 20px;background:#f3f9fc;border-bottom:1px solid var(--border);font-size:12px}
+.export-selection>span{font-weight:700;color:#0a3455}.export-selection small{flex-basis:100%;color:var(--muted);font-size:11px}
+.export-pick{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;cursor:pointer}.export-pick input{width:18px;height:18px;margin:0;accent-color:#167d9b;cursor:pointer}
+.ticket-table td:first-child:has(.export-pick){white-space:nowrap}.ticket-table .export-pick{vertical-align:top;margin-right:6px}.ticket-table .export-pick+.ticket-title{display:inline-block;white-space:normal;vertical-align:top;max-width:calc(100% - 44px)}
+.mobile-pick{display:flex;align-items:stretch}.mobile-pick .export-pick{min-width:44px}.mobile-pick .mobile-ticket{flex:1;min-width:0}.mobile-pick:has(.mobile-ticket[hidden]){display:none}
+@media(max-width:700px){.export-pick input{width:22px;height:22px}.export-selection .text-action{min-height:36px}}

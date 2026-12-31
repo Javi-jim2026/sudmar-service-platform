@@ -13,3 +13,9 @@ test('Excel y PDF tienen formato válido y protegen caracteres especiales',()=>{
  assert.ok(pdf.startsWith('%PDF-1.4'));assert.match(pdf,/REPORTE DE TICKETS/);assert.match(pdf,/KARENTAL/);
 });
 test('sin tickets sigue generando archivos',()=>{assert.ok(createTicketsXlsx([]).length>500);assert.ok(createTicketsPdf([]).length>500);});
+test('filtra por categoría de servicio, incluidos los tickets sin categoría',async()=>{
+ const {filterTickets,blankFilters}=await import('../prototype/src/core.js');
+ const list=[{folio:'1',serviceCategory:'Garantía'},{folio:'2',serviceCategory:'Almacén fiscal'},{folio:'3',serviceCategory:''}];
+ const run=value=>filterTickets(list,{...blankFilters(),serviceCategory:value},'2026-12-30').map(t=>t.folio).join();
+ assert.equal(run(['Garantía']),'1');assert.equal(run(['Garantía','__EMPTY__']),'1,3');assert.equal(run(''),'1,2,3');
+});

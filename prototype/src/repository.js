@@ -117,6 +117,7 @@ export class SnapshotRepository {
         status: row.operational_status??'POR CLASIFICAR',
         legacyStatus:row.legacy_status??row.status,legacyStage:row.legacy_stage??row.stage,legacyDiagnosis:row.legacy_diagnosis??row.diagnosis,
         requestContext:row.request_context,technicalFindings:row.technical_findings??'',workPerformed:row.work_performed??'',finalCondition:row.final_condition??'',
+        serviceCategory:catalogs.categories.find(c=>c.id===row.service_category_id)?.name??'',
         serviceCategoryId:row.service_category_id??'',catalogModelId:row.catalog_model_id??'',catalogSerialId:row.catalog_serial_id??'',
         equipmentType:catalogs.models.find(m=>m.id===row.catalog_model_id)?.equipment_type??unit?.equipment_type??'',
         log: row.logbook??'',

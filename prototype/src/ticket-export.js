@@ -1,7 +1,7 @@
 // Exporta a Excel y PDF los tickets ya filtrados en pantalla. Solo lectura: no consulta ni modifica Supabase.
 import {SUDMAR_REPORT_LOGO} from './bitacora-logo.js';
 import {taskClosed,taskComplete} from './core.js';
-import {ticketStates} from './operations.js';
+import {ticketStates,requestSummary} from './operations.js';
 
 const val=v=>String(v??'').trim();
 const isoDay=v=>/^\d{4}-\d{2}-\d{2}/.test(val(v))?val(v).slice(0,10):'';
@@ -15,16 +15,18 @@ export function ticketExportRows(tickets,tasks=[]){
  return tickets.map(t=>{
   const activities=byFolio.get(val(t.folio))||[];
   const units=t.isMultiEquipment&&t.linkedEquipment?.length?t.linkedEquipment:[{model:t.model,serial:t.serial}];
-  return {folio:val(t.folio),client:val(t.client),businessUnit:val(t.businessUnit),area:val(t.area),title:val(t.title),
+  return {folio:val(t.folio),client:val(t.client),businessUnit:val(t.businessUnit),area:val(t.area),category:val(t.serviceCategory),title:val(t.title),
    model:units.map(u=>val(u.model)).filter(Boolean).join('\n'),serial:units.map(u=>val(u.serial)).filter(Boolean).join('\n'),
    status:exportStatus(t),priority:val(t.priority)?'SLA-0'+val(t.priority):'',owner:val(t.owner),
    openedAt:isoDay(t.openedAt),dueAt:isoDay(t.dueAt),closedAt:isoDay(t.closedAt),
+   request:val(t.description)||val(requestSummary(t.requestContext)),
+   resolution:[['Hallazgos',t.technicalFindings],['Trabajos realizados',t.workPerformed],['Condición final',t.finalCondition]].filter(([,text])=>val(text)).map(([label,text])=>label+': '+val(text)).join('\n'),
    workPerformed:val(t.workPerformed),done:names(activities.filter(taskComplete)),pending:names(activities.filter(x=>!taskClosed(x))),
    findings:val(t.technicalFindings||t.diagnosis),finalCondition:val(t.finalCondition),log:val(t.log),evidence:val(t.evidenceUrl)};
  });
 }
 
-const COLUMNS=[['folio','Folio',9],['client','Cliente',24],['businessUnit','Unidad de negocio',16],['area','Área',18],['title','Servicio',38],['model','Modelo',20],['serial','Serie',20],['status','Estado',20],['priority','SLA',9],['owner','Responsable',20],['openedAt','Inicio',12],['dueAt','Meta de cierre',14],['closedAt','Cierre real',12],['workPerformed','Trabajo realizado',42],['done','Actividades concluidas',34],['pending','Actividades pendientes',34],['findings','Hallazgo / diagnóstico',42],['finalCondition','Condición final',32],['log','Bitácora',42],['evidence','Carpeta de evidencias',34]];
+const COLUMNS=[['folio','Folio',9],['client','Cliente',24],['businessUnit','Unidad de negocio',16],['area','Área',18],['category','Categoría de servicio',24],['title','Servicio',38],['request','Solicitud / incidencia reportada',52],['resolution','Resolución / trabajos realizados',60],['model','Modelo',20],['serial','Serie',20],['status','Estado',20],['priority','SLA',9],['owner','Responsable',20],['openedAt','Inicio',12],['dueAt','Meta de cierre',14],['closedAt','Cierre real',12],['done','Actividades concluidas',34],['pending','Actividades pendientes',34],['findings','Hallazgo / diagnóstico',42],['log','Bitácora',42],['evidence','Carpeta de evidencias',34]];
 const DATES=new Set(['openedAt','dueAt','closedAt']);
 
 /* ---------- Excel (.xlsx) ---------- */
@@ -71,7 +73,7 @@ export function createTicketsXlsx(rows){
 
 /* ---------- PDF horizontal, tamaño carta ---------- */
 const W=792,H=612,M=30,SIZE=7.5,LEAD=9.6;
-const PDF_COLUMNS=[['folio','Folio',36],['client','Cliente',84],['service','Servicio / equipo',146],['status','Estado',74],['owner','Responsable',72],['openedAt','Inicio',58],['dueAt','Meta',58],['advance','Trabajo realizado',102],['pending','Por concluir',102]];
+const PDF_COLUMNS=[['folio','Folio',34],['unit','Cliente / equipo',126],['state','Estado / responsable',88],['dates','Fechas',72],['request','Solicitud / incidencia reportada',196],['advance','Resolución / trabajos realizados',216]];
 const cp1252={'€':128,'…':133,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'™':153};
 const pdfText=t=>[...String(t).replace(/[\r\n\t]/g,' ')].map(c=>{const n=c.codePointAt(0),b=(n>=32&&n<=126)||(n>=160&&n<=255)?n:cp1252[c]??63,s=String.fromCharCode(b);return '\\()'.includes(s)?'\\'+s:s;}).join('');
 const width=(t,size)=>{let n=0;for(const c of t)n+=('MW@%'.includes(c)?.89:'iljI.,;:!|\' '.includes(c)?.28:/[A-ZÁÉÍÓÚÑ]/.test(c)?.71:.56)*size;return n;};
@@ -108,8 +110,12 @@ export function createTicketsPdf(rows,{filters='',generated=''}={}){
  };
  page(true);
  rows.forEach((r,i)=>{
-  const row={...r,service:[r.title,[r.model.replace(/\n/g,', '),r.serial&&'Serie '+r.serial.replace(/\n/g,', ')].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),openedAt:shortDay(r.openedAt),dueAt:shortDay(r.dueAt),owner:r.owner||'Sin asignar',advance:r.workPerformed||r.done||'Sin avance documentado',pending:r.pending||(['CONCLUIDO','CANCELADO'].includes(r.status)?'—':'Sin actividades registradas')};
-  const cells=PDF_COLUMNS.map(([key,,w])=>wrap(row[key],w-8,14)),height=Math.max(1,...cells.map(c=>c.length))*LEAD+7;
+  const row={folio:r.folio,
+   unit:[r.client,r.model.replace(/\n/g,', '),r.serial&&'Serie '+r.serial.replace(/\n/g,', ')].filter(Boolean).join('\n'),
+   state:r.status+'\n'+(r.owner||'Sin asignar'),dates:'Inicio: '+shortDay(r.openedAt)+'\nMeta: '+shortDay(r.dueAt),
+   request:[r.title,r.request!==r.title&&r.request].filter(Boolean).join('\n'),
+   advance:[r.resolution||(r.done&&'Actividades concluidas: '+r.done.replace(/\n/g,', '))||'Sin resolución documentada',r.pending&&'Por concluir: '+r.pending.replace(/\n/g,', ')].filter(Boolean).join('\n')};
+  const cells=PDF_COLUMNS.map(([key,,w])=>wrap(row[key],w-8,40)),height=Math.max(1,...cells.map(c=>c.length))*LEAD+7;
   if(y-height<36)page(false);
   if(i%2)rect(M,y-height,W-2*M,height,'0.95 0.97 0.985');
   let x=M+4;cells.forEach((lines,c)=>{lines.forEach((line,k)=>text(x,y-9.5-k*LEAD,line,SIZE,c===0));x+=PDF_COLUMNS[c][2];});
